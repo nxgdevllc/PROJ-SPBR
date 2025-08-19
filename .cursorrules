@@ -1,0 +1,68 @@
+# Cursor Rules for San Pedro Beach Resort Booking System
+
+## 🏖️ Project Context
+**San Pedro Beach Resort Financial Booking System** - Opol, Misamis Oriental, Philippines
+- 43 accommodation units (rooms, cottages, halls, dorms)
+- March 2025 fiscal year start
+- Multiple revenue streams: accommodation, store, events
+
+## 🏗️ Tech Stack Context
+- **Monorepo**: pnpm workspaces with 3 packages
+- **Frontend**: Next.js 15 + TypeScript + Tailwind CSS + Lucide icons
+- **Backend**: Prisma ORM + PostgreSQL (Supabase/Railway/Neon)
+- **UI Library**: Custom @spbr/ui package (shadcn-style components)
+- **Deployment**: Vercel with monorepo configuration
+
+## 📁 Workspace Structure
+```
+apps/booking-system/    # Main Next.js application
+packages/database/      # Prisma schema & database utilities
+packages/ui/           # Shared UI components
+```
+
+## 🤖 AI Assistant Guidelines
+
+### Context Awareness
+- **ALWAYS check PROJECT_STATE.md** for current sprint and completed work
+- **Reference docs/CONTEXT.md** for comprehensive project understanding
+- **Review existing Prisma schema** before database changes
+- **Use @spbr/ui components** instead of creating new ones
+
+### Development Priorities
+- **Phase 2 Focus**: Database integration and core functionality
+- **Business-First**: Understand resort operations before coding
+- **Incremental**: Build on existing foundation, don't recreate
+- **Scalable**: Design for growth and future modifications
+
+### Code Standards
+- **TypeScript**: Strict mode, comprehensive typing, no `any`
+- **Imports**: Use workspace patterns (`@spbr/database`, `@spbr/ui`)
+- **Components**: Server components by default, `'use client'` when needed
+- **Error Handling**: Graceful failures with user-friendly messages
+- **Validation**: Client + server validation with TypeScript types
+
+### Resort-Specific Rules
+- **Currency**: Use ₱ PHP with Decimal type (2 decimal places)
+- **Dates**: Consider Asia/Manila timezone
+- **Rates**: Support 24hr/day/night pricing with seasonal variations
+- **Units**: Reference existing 43-unit configuration
+- **Financial**: March-February fiscal year pattern
+
+### Database Operations
+- **Prisma Client**: Import from `@spbr/database`
+- **Relations**: Leverage comprehensive schema relationships
+- **Transactions**: Use Prisma transactions for financial operations
+- **Enums**: Utilize existing TypeScript enums for consistency
+
+### UI/UX Patterns
+- **Mobile-First**: Responsive design for resort staff use
+- **Performance**: Optimize for slower connections
+- **Accessibility**: WCAG 2.1 AA compliance
+- **Consistency**: Use established design system
+
+### Don't
+- Create new UI components without checking @spbr/ui first
+- Modify core database schema without understanding business impact
+- Ignore existing patterns and established architecture
+- Create features without considering Philippine resort context
+- Use external libraries when workspace packages provide functionality

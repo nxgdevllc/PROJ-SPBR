@@ -8,7 +8,7 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "pnpm --parallel --filter=\"./apps/*\" dev",
+    "dev": "pnpm --filter=\"@spbr/booking-system\" dev",
     "build": "pnpm --filter=\"./packages/*\" build && pnpm --filter=\"./apps/*\" build",
     "test": "pnpm --recursive test",
     "lint": "pnpm --recursive lint",
