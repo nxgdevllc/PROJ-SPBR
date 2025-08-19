@@ -1,0 +1,342 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// =====================
+// CORE BUSINESS MODELS
+// =====================
+
+model Resort {
+  id          String @id @default(cuid())
+  name        String
+  address     String
+  phone       String?
+  email       String?
+  
+  // Financial settings
+  fiscalYearStart Int @default(3) // March = 3
+  currency        String @default("PHP")
+  timezone        String @default("Asia/Manila")
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  unitTypes   UnitType[]
+  units       Unit[]
+  bookings    Booking[]
+  transactions Transaction[]
+  rates       Rate[]
+  
+  @@map("resorts")
+}
+
+// =====================
+// ACCOMMODATION UNITS
+// =====================
+
+enum UnitCategory {
+  ROOM
+  COTTAGE
+  HALL
+  DORM
+  FAMILY_ROOM
+  PAVILION
+  FUNCTION_HALL
+}
+
+model UnitType {
+  id          String @id @default(cuid())
+  name        String
+  category    UnitCategory
+  description String?
+  capacity    Int
+  amenities   String[] // JSON array of amenities
+  
+  // Pricing settings
+  baseRate    Decimal @db.Decimal(10, 2)
+  
+  resortId    String
+  resort      Resort @relation(fields: [resortId], references: [id], onDelete: Cascade)
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  units       Unit[]
+  rates       Rate[]
+  
+  @@map("unit_types")
+}
+
+enum UnitStatus {
+  AVAILABLE
+  OCCUPIED
+  MAINTENANCE
+  OUT_OF_ORDER
+}
+
+model Unit {
+  id          String @id @default(cuid())
+  name        String // e.g., "Room 101", "Cottage A", "Hall 1"
+  number      String // Unit number for sorting/organization
+  status      UnitStatus @default(AVAILABLE)
+  notes       String?
+  
+  unitTypeId  String
+  unitType    UnitType @relation(fields: [unitTypeId], references: [id], onDelete: Cascade)
+  
+  resortId    String
+  resort      Resort @relation(fields: [resortId], references: [id], onDelete: Cascade)
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  bookings    Booking[]
+  
+  @@unique([resortId, number])
+  @@map("units")
+}
+
+// =====================
+// RATE MANAGEMENT
+// =====================
+
+enum RateType {
+  DAY_RATE      // Day use only
+  NIGHT_RATE    // Overnight only
+  FULL_DAY      // 24-hour rate
+  HOURLY        // Per hour
+  WEEKLY        // Weekly rate
+  MONTHLY       // Monthly rate
+  SPECIAL       // Special events/packages
+}
+
+enum RatePeriod {
+  WEEKDAY
+  WEEKEND
+  HOLIDAY
+  PEAK_SEASON
+  LOW_SEASON
+}
+
+model Rate {
+  id          String @id @default(cuid())
+  name        String
+  type        RateType
+  period      RatePeriod @default(WEEKDAY)
+  
+  amount      Decimal @db.Decimal(10, 2)
+  hours       Int? // For hourly rates
+  
+  // Date range for seasonal rates
+  validFrom   DateTime?
+  validTo     DateTime?
+  
+  // Days of week (0 = Sunday, 6 = Saturday)
+  daysOfWeek  Int[] // [1,2,3,4,5] for weekdays
+  
+  isActive    Boolean @default(true)
+  
+  unitTypeId  String
+  unitType    UnitType @relation(fields: [unitTypeId], references: [id], onDelete: Cascade)
+  
+  resortId    String
+  resort      Resort @relation(fields: [resortId], references: [id], onDelete: Cascade)
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  bookings    Booking[]
+  
+  @@map("rates")
+}
+
+// =====================
+// BOOKINGS & RESERVATIONS
+// =====================
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CHECKED_IN
+  CHECKED_OUT
+  CANCELLED
+  NO_SHOW
+}
+
+enum PaymentStatus {
+  PENDING
+  PARTIAL
+  PAID
+  REFUNDED
+  CANCELLED
+}
+
+model Booking {
+  id          String @id @default(cuid())
+  
+  // Guest information
+  guestName   String
+  guestPhone  String?
+  guestEmail  String?
+  guestCount  Int @default(1)
+  
+  // Booking details
+  checkIn     DateTime
+  checkOut    DateTime
+  status      BookingStatus @default(PENDING)
+  paymentStatus PaymentStatus @default(PENDING)
+  
+  // Rates and pricing
+  rateId      String
+  rate        Rate @relation(fields: [rateId], references: [id])
+  
+  baseAmount  Decimal @db.Decimal(10, 2)
+  discount    Decimal @db.Decimal(10, 2) @default(0)
+  extras      Decimal @db.Decimal(10, 2) @default(0)
+  totalAmount Decimal @db.Decimal(10, 2)
+  
+  notes       String?
+  
+  unitId      String
+  unit        Unit @relation(fields: [unitId], references: [id])
+  
+  resortId    String
+  resort      Resort @relation(fields: [resortId], references: [id], onDelete: Cascade)
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  transactions Transaction[]
+  
+  @@map("bookings")
+}
+
+// =====================
+// FINANCIAL TRANSACTIONS
+// =====================
+
+enum TransactionType {
+  INCOME
+  EXPENSE
+  REFUND
+  ADJUSTMENT
+}
+
+enum TransactionCategory {
+  // Income categories
+  ACCOMMODATION
+  FOOD_BEVERAGE
+  STORE_SALES
+  EVENT_BOOKING
+  LAUNDRY
+  TOURS
+  PARKING
+  OTHER_INCOME
+  
+  // Expense categories
+  UTILITIES
+  SUPPLIES
+  MAINTENANCE
+  SALARIES
+  MARKETING
+  INSURANCE
+  TAXES
+  EQUIPMENT
+  FOOD_SUPPLIES
+  CLEANING_SUPPLIES
+  OTHER_EXPENSE
+}
+
+enum PaymentMethod {
+  CASH
+  GCASH
+  BANK_TRANSFER
+  CREDIT_CARD
+  DEBIT_CARD
+  CHECK
+  ONLINE_PAYMENT
+}
+
+model Transaction {
+  id          String @id @default(cuid())
+  
+  type        TransactionType
+  category    TransactionCategory
+  
+  amount      Decimal @db.Decimal(10, 2)
+  description String
+  
+  paymentMethod PaymentMethod
+  referenceNumber String?
+  
+  // Date when transaction occurred (not necessarily when recorded)
+  transactionDate DateTime
+  
+  // Related booking (for accommodation income)
+  bookingId   String?
+  booking     Booking? @relation(fields: [bookingId], references: [id])
+  
+  resortId    String
+  resort      Resort @relation(fields: [resortId], references: [id], onDelete: Cascade)
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@map("transactions")
+}
+
+// =====================
+// FISCAL PERIODS
+// =====================
+
+model FiscalYear {
+  id        String @id @default(cuid())
+  year      Int // e.g., 2025 for FY 2025-2026
+  startDate DateTime // March 1, 2025
+  endDate   DateTime // February 28, 2026
+  isActive  Boolean @default(false)
+  isClosed  Boolean @default(false)
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@unique([year])
+  @@map("fiscal_years")
+}
+
+// =====================
+// SYSTEM USERS (Future expansion)
+// =====================
+
+enum UserRole {
+  ADMIN
+  MANAGER
+  STAFF
+  ACCOUNTANT
+}
+
+model User {
+  id        String @id @default(cuid())
+  email     String @unique
+  name      String
+  role      UserRole @default(STAFF)
+  isActive  Boolean @default(true)
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@map("users")
+}
